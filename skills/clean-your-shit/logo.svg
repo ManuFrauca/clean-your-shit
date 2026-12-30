@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="A smiling swirl of soap foam on a kitchen sponge">
+<g stroke="#10291f" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+<path fill="#fff" d="M84 88c-8-22 6-34 20-38 14-4 18-14 14-30 28 6 46 32 36 68z"/>
+<rect fill="#fff" x="68" y="70" width="104" height="54" rx="25"/>
+<path fill="#ffd21f" d="M22 194v-26a14 14 0 0 1 14-14h168a14 14 0 0 1 14 14v26z"/>
+<path fill="#0c6b46" d="M22 194h196v18a14 14 0 0 1-14 14H36a14 14 0 0 1-14-14z"/>
+<rect fill="#fff" x="48" y="105" width="144" height="62" rx="30"/>
+<path fill="none" d="M107 144c6 8 20 8 26 0"/>
+</g>
+<g fill="#10291f"><ellipse cx="93" cy="131" rx="6.500" ry="9"/><ellipse cx="147" cy="131" rx="6.500" ry="9"/></g>
+<g fill="#ff9db0"><ellipse cx="75" cy="144" rx="8" ry="5"/><ellipse cx="165" cy="144" rx="8" ry="5"/></g>
+<g fill="#d9a400"><circle cx="42" cy="176" r="5"/><circle cx="84" cy="181" r="3.500"/><circle cx="152" cy="180" r="4"/><circle cx="198" cy="175" r="5"/></g>
+<g fill="#fff" stroke="#10291f" stroke-width="5"><circle cx="200" cy="58" r="13"/><circle cx="216" cy="92" r="7"/><circle cx="38" cy="72" r="9"/></g>
+</svg>

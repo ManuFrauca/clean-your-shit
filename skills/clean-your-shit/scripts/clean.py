@@ -7,6 +7,7 @@ clean.py park NAME...                     hide skills, or switch off name@market
 clean.py undo                             put the last parked batch back
 """
 import argparse
+import base64
 import collections
 import json
 import os
@@ -315,11 +316,11 @@ CSS = """
 *{box-sizing:border-box}body{margin:0;background:var(--foam);color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,sans-serif;padding-bottom:110px}
 .in{max-width:1080px;margin:0 auto;padding:0 28px}h1,h2{font-family:"Arial Rounded MT Bold",ui-rounded,Nunito,"Segoe UI Black",system-ui,sans-serif;font-weight:800;margin:0;text-wrap:balance}
 h1{font-size:clamp(36px,6.4vw,68px);line-height:1.02;letter-spacing:-.02em;padding-top:52px}h2{font-size:26px;line-height:1.2}p{margin:8px 0 0;max-width:68ch}
-.shelf{padding:34px 0 0}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-bottom:12px;border-bottom:14px solid var(--scour)}
+.shelf{padding:34px 0 0}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-bottom:12px;border-bottom:14px solid var(--scour);position:relative;padding-right:150px}.row img{position:absolute;right:14px;bottom:-5px;width:124px}
 .tag{font:inherit;font-size:14px;line-height:1.3;background:var(--label);color:var(--ink);border:0;border-radius:3px;padding:6px 10px;max-width:100%;overflow-wrap:anywhere;text-align:left}
 .row b{font-weight:700;color:var(--scour);margin-left:6px}
-.pile{background:var(--sponge);padding:30px 0 46px}.heap{display:flex;flex-wrap:wrap;justify-content:center;margin:34px 0 0;padding:0 8px;list-style:none}
-.heap li{margin:1px -2px;transform:rotate(var(--r)) translateY(var(--y))}.heap li:has(button){z-index:1}.heap li:hover,.heap li:focus-within{z-index:2}
+.pile{background:var(--sponge);padding:30px 0 46px}.heap{display:flex;flex-wrap:wrap-reverse;justify-content:center;margin:34px 0 0;padding:0 8px;list-style:none}
+.heap li{margin:2px -1px;transform:rotate(var(--r)) translateY(var(--y))}.heap li:has(button){z-index:1}.heap li:hover,.heap li:focus-within{z-index:2}
 .heap .tag{box-shadow:0 2px 0 rgba(16,41,31,.35)}.heap span.tag{background:#ffe474}
 button.tag{cursor:pointer}button.tag[aria-pressed=true]{background:var(--glove)}button.tag[aria-pressed=true]::before{content:"\\2713\\00a0"}
 html{scroll-padding-bottom:150px}:focus-visible{outline:3px solid var(--scour);outline-offset:3px}section.in{padding-top:44px}
@@ -329,7 +330,7 @@ html{scroll-padding-bottom:150px}:focus-visible{outline:3px solid var(--scour);o
 .plug{margin:14px 0 0;padding:0;list-style:none}.plug li{padding:4px 0}
 .bar{position:fixed;inset:auto 0 0;background:var(--ink);color:#fff;padding:14px 0}.bar .in{display:flex;gap:18px;align-items:center}.bar code{flex:1;min-width:0;white-space:nowrap;overflow:auto;font:14px ui-monospace,Menlo,monospace;user-select:all}
 .bar button{font:inherit;font-weight:700;background:var(--sponge);color:var(--ink);border:0;border-radius:3px;padding:10px 16px;cursor:pointer;white-space:nowrap}.bar button:focus-visible{outline-color:#fff}
-@media(max-width:640px){.heap li{margin:3px;transform:none}.pair{grid-template-columns:1fr}.bar .in{flex-wrap:wrap;gap:8px 14px}.bar code{order:3;flex-basis:100%}}
+@media(max-width:640px){.heap li{margin:3px;transform:none}.row{padding-right:0;padding-bottom:104px}.row img{width:96px}.pair{grid-template-columns:1fr}.bar .in{flex-wrap:wrap;gap:8px 14px}.bar code{order:3;flex-basis:100%}}
 """
 
 JS = """
@@ -392,7 +393,8 @@ def page(data, findings, lang):
     heap = ""
     for s in idle:
         tag = button(s["park"], s["name"]) if s["park"] else f'<span class="tag" title="{e(s["plugin"] or "")}">{e(s["name"].split(":")[-1])}</span>'
-        heap += f'<li style="--r:{rnd.uniform(-13, 13):.1f}deg;--y:{rnd.uniform(-7, 7):.0f}px">{tag}</li>'
+        tilt = min(13, 4 + 60 / len(s["name"]))  # long labels tilt less, or they cover their neighbours
+        heap += f'<li style="--r:{rnd.uniform(-tilt, tilt):.1f}deg;--y:{rnd.uniform(-7, 7):.0f}px">{tag}</li>'
     shelf = "".join(f'<span class="tag">{e(s["name"])}<b>{s["uses"]}</b></span>' for s in used)
 
     twins = ""
@@ -417,11 +419,12 @@ def page(data, findings, lang):
     lazy = [p for p in data["plugins"] if p["skills"] > 1 and p["unused"] * 2 > p["skills"] and not p["park"]]
     plugins = "".join(f'<li><b>{e(p["id"].split("@")[0])}</b> {L["plugin_row"].format(x=p["unused"], n=p["skills"])}</li>' for p in lazy)
     plugins = f'<section class="in"><h2>{L["plugins"]}</h2><p>{L["whole"]}</p><ul class="plug">{plugins}</ul></section>' if lazy else ""
+    logo = "data:image/svg+xml;base64," + base64.b64encode((Path(__file__).parent.parent / "logo.svg").read_bytes()).decode()
     note = L["days" if data["enough_history"] else "short"].format(d=data["days"])
     words = json.dumps({k: L[k] for k in ("picked", "copy", "copied", "manual", "nothing")}, ensure_ascii=False).replace("<", "\\u003c")
-    return f"""<!DOCTYPE html><html lang="{lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>clean-your-shit</title><style>{CSS}</style>
+    return f"""<!DOCTYPE html><html lang="{lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>clean-your-shit</title><link rel="icon" href="{logo}"><style>{CSS}</style>
 <header class="in"><h1>{L['title'].format(n=len(skills), u=len(used))}</h1><p>{note}</p>
-<div class="shelf"><h2>{L['shelf']}</h2><div class="row">{shelf}</div></div></header>
+<div class="shelf"><h2>{L['shelf']}</h2><div class="row">{shelf}<img src="{logo}" alt=""></div></div></header>
 <div class="pile"><div class="in"><h2>{L['pile']}</h2><p>{L['pile_note'] if idle else L['empty']}</p><ul class="heap">{heap}</ul></div></div>
 <section class="in"><h2>{L['twins']}</h2><p>{L['twins_note'] if twins else L['none']}</p>{twins}</section>
 <section class="in"><h2>{L['fights']}</h2><p>{L['fights_note'] if fights else L['none']}</p>{fights}</section>
